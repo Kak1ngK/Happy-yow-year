@@ -1,55 +1,188 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#090a12">
-  <title>New year lugar ni lugar</title>
-  <link rel="stylesheet" href="style.css">
-</head>
-<body>
-  <canvas id="fireworks" aria-hidden="true"></canvas>
-  <main class="page">
-    <div class="topline"><span class="spark">✦</span> NEW YEAR, NEW BUNROK <span class="spark">✦</span></div>
+// NEW YEAR FIREWORKS SURPRISE
+(() => {
+  const targetDate = new Date(2027, 0, 1, 0, 0, 0);
 
-    <section class="countdown-screen" id="countdownScreen">
-      <p class="eyebrow">Ang akong ma ingun kay...</p>
-      <h1>Before the year<br><em>kuannn...</em></h1>
-      <p class="intro">Secrettt noo glueeee.</p>
-      <div class="timer" aria-live="polite">
-        <div><strong id="days">00</strong><span>Adlawerns</span></div>
-        <b>:</b>
-        <div><strong id="hours">00</strong><span>Orasernsss</span></div>
-        <b>:</b>
-        <div><strong id="minutes">00</strong><span>Minutowss</span></div>
-        <b>:</b>
-        <div><strong id="seconds">00</strong><span>segondowsss</span></div>
-      </div>
-      <p class="tiny-note">ambut ani nagka buang2 raman ko ani. ♡</p>
-    </section>
+  const countdown = document.getElementById("countdownScreen");
+  const celebration = document.getElementById("celebrationScreen");
+  const message = document.getElementById("messageScreen");
+  const openMessage = document.getElementById("openMessage");
+  const canvas = document.getElementById("fireworks");
 
-    <section class="celebration-screen hidden" id="celebrationScreen">
-      <p class="eyebrow">And just like that...owyeahhhh eng leshhh</p>
-      <h1 class="new-year">Happy New Year<em>2027</em></h1>
-      <p class="intro">btaw do hapi yowyearrr ampinggg lang owyeahhh.</p>
-      <div class="firework-caption">say wishhh nimowww??chr ✦</div>
-      <button id="openMessage" class="reveal-button"> unsa ni?? <span>↗</span></button>
-    </section>
+  if (!countdown || !celebration || !message || !canvas) {
+    console.error("Missing required HTML elements.");
+    return;
+  }
 
-    <section class="message-screen hidden" id="messageScreen">
-      <p class="eyebrow"> twingggggggsssss</p>
-      <div class="letter">
-        <div class="letter-mark">♡</div>
-        <h2>2027 na baii</h2>
-        <p>unta d naka sig dinanghag WAHAHAHA awat nako ba but an kaayy maminaw pa judddd.</p>
-        <p>pero klaseee na gyud baii haisss</p>
-        <p>HUEYYYYYYY.</p>
-        <p class="signature">Owyeahhhhh new year new mey yowww ♡</p>
-        <p class="from">twunggggggs,<br><strong>KOREKONG</strong></p>
-      </div>
-      <p class="footer-note">pey yowyearrr twingggg</p>
-    </section>
-  </main>
-  <script src="script.js"></script>
-</body>
-</html>
+  const ctx = canvas.getContext("2d");
+
+  const fields = {
+    days: document.getElementById("days"),
+    hours: document.getElementById("hours"),
+    minutes: document.getElementById("minutes"),
+    seconds: document.getElementById("seconds")
+  };
+
+  const colors = [
+    "#f6d49b",
+    "#f0a9c0",
+    "#c7b8ff",
+    "#fff0dc",
+    "#a9e0dc"
+  ];
+
+  let particles = [];
+  let started = false;
+  let lastBurst = 0;
+  let width = 0;
+  let height = 0;
+
+  canvas.style.position = "fixed";
+  canvas.style.inset = "0";
+  canvas.style.width = "100%";
+  canvas.style.height = "100%";
+  canvas.style.zIndex = "20";
+  canvas.style.pointerEvents = "none";
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    width = window.innerWidth;
+    height = window.innerHeight;
+
+    canvas.width = width * dpr;
+    canvas.height = height * dpr;
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function burst(x, y) {
+    const color = colors[
+      Math.floor(Math.random() * colors.length)
+    ];
+
+    const count = 130;
+
+    for (let i = 0; i < count; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 1.5 + Math.random() * 5;
+      const life = 65 + Math.random() * 35;
+
+      particles.push({
+        x: x,
+        y: y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        life: life,
+        maxLife: life,
+        size: 1.5 + Math.random() * 2,
+        color: color
+      });
+    }
+  }
+
+  function animate(time) {
+    ctx.clearRect(0, 0, width, height);
+
+    if (time - lastBurst > 650) {
+      burst(
+        width * (0.12 + Math.random() * 0.76),
+        height * (0.12 + Math.random() * 0.48)
+      );
+
+      lastBurst = time;
+    }
+
+    particles = particles.filter(p => p.life > 0);
+
+    for (const p of particles) {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.018;
+      p.vx *= 0.993;
+      p.life--;
+
+      ctx.globalAlpha = Math.max(
+        0,
+        p.life / p.maxLife
+      );
+
+      ctx.fillStyle = p.color;
+      ctx.shadowBlur = 12;
+      ctx.shadowColor = p.color;
+
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.globalAlpha = 1;
+    ctx.shadowBlur = 0;
+
+    requestAnimationFrame(animate);
+  }
+
+  function startFireworks() {
+    if (started) return;
+
+    started = true;
+
+    countdown.classList.add("hidden");
+    celebration.classList.remove("hidden");
+
+    burst(width * 0.5, height * 0.28);
+    burst(width * 0.25, height * 0.38);
+    burst(width * 0.75, height * 0.34);
+
+    requestAnimationFrame(animate);
+  }
+
+  function openPersonalMessage() {
+    celebration.classList.add("hidden");
+    message.classList.remove("hidden");
+  }
+
+  function updateCountdown() {
+    const remaining = targetDate.getTime() - Date.now();
+
+    if (remaining <= 0) {
+      Object.values(fields).forEach(el => {
+        if (el) el.textContent = "00";
+      });
+
+      startFireworks();
+      return;
+    }
+
+    fields.days.textContent =
+      String(Math.floor(remaining / 86400000)).padStart(2, "0");
+
+    fields.hours.textContent =
+      String(Math.floor((remaining % 86400000) / 3600000)).padStart(2, "0");
+
+    fields.minutes.textContent =
+      String(Math.floor((remaining % 3600000) / 60000)).padStart(2, "0");
+
+    fields.seconds.textContent =
+      String(Math.floor((remaining % 60000) / 1000)).padStart(2, "0");
+  }
+
+  resize();
+
+  window.addEventListener("resize", resize);
+
+  openMessage.addEventListener(
+    "click",
+    openPersonalMessage
+  );
+
+  updateCountdown();
+
+  const timer = setInterval(() => {
+    updateCountdown();
+
+    if (started) {
+      clearInterval(timer);
+    }
+  }, 250);
+
+})();
